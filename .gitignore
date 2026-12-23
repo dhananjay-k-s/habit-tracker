@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+*.db
+*.pem
+.env
+certs/
+tools/
+setup.log
+# Another tool's runtime files
+.github/modernize/
+# Never commit secrets or local data (also covered above)
+*.key
+tests/ui/artifacts/
+
+# Screenshots the owner drops in for Claude to look at (personal; never committed)
+widget to fix/
+
+# Planning notes kept only on the laptop (not published)
+docs/DECISIONS.md
+docs/HANDOVER.md
+docs/IMPLEMENTATION_PLAN.md
+CHANGELOG.md

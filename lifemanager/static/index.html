@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Life">
+  <meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/logo-tile-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/icons/logo-tile-180.png">
+  <link rel="stylesheet" href="/static/style.css">
+  <title>Life Manager</title>
+  <script src="/static/money.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <!-- Page photo (4.1c): two layers for a cross-fade, then a veil for readability.
+       Until a photo loads, or if it fails, the plain background shows. -->
+  <div class="bg" id="bg" aria-hidden="true">
+    <div class="ambient"></div>
+    <div class="bg-photo" id="bg-a"></div>
+    <div class="bg-photo" id="bg-b"></div>
+    <div class="bg-veil"></div>
+  </div>
+  <!-- Icon sprite: used as <svg><use href="#i-name"/></svg> -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-habits" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5-3.5 3.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.3l2.7 2.7L16 9.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21.5c3.9 0 6.8-2.6 6.8-6.3 0-3-1.9-5.2-3.5-6.8-.4 1.8-1.4 3-2.5 3.5.3-3.3-1.2-6.4-4.1-7.8-.2 3.1-1.7 4.9-3.2 6.6-1.3 1.5-2.3 3.1-2.3 4.5 0 3.7 2.9 6.3 6.8 6.3z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9.5 20.5H6a2.5 2.5 0 0 1-2.5-2.5V6A2.5 2.5 0 0 1 6 3.5h3.5M15.5 16.5L20 12l-4.5-4.5M20 12H9"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 8.5h6M9 11.5h6M12.5 8.5c2 0 2 3 0 3H9.5l4.5 4.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+    <symbol id="i-backspace" viewBox="0 0 24 24"><path d="M9 5h10.5A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.2-1.6M2 9.5a15 15 0 0 1 4.4-2.8M22 9.5a15 15 0 0 0-11.7-4M12 20h.01"/></symbol>
+  </svg>
+
+  <!-- Sign-in: shown until a working token is saved on this device -->
+  <div id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <span class="login-logo"><img class="logo" src="/static/icons/logo-tile-96.png" alt="" width="96" height="96"></span>
+      <h1>Life Manager</h1>
+      <p class="muted">Paste the token from the <code>.env</code> file on your laptop. It stays on this device.</p>
+      <label class="field">
+        <span class="label">Token</span>
+        <input id="token-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      </label>
+      <p id="login-error" class="form-error" hidden></p>
+      <button type="submit" class="btn primary block">Connect</button>
+    </form>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <nav class="nav" aria-label="Main">
+      <div class="brand">
+        <span class="brand-mark"><img class="logo" src="/static/icons/logo-tile-96.png" alt="" width="96" height="96"></span>
+        <span class="brand-name">Life Manager</span>
+      </div>
+      <button type="button" class="btn primary nav-new" id="nav-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>New</span></button>
+      <a class="nav-item" href="#today" data-view="today"><svg class="i" aria-hidden="true"><use href="#i-today"/></svg><span>Today</span></a>
+      <a class="nav-item" href="#habits" data-view="habits"><svg class="i" aria-hidden="true"><use href="#i-habits"/></svg><span>Habits</span></a>
+      <a class="nav-item" href="#tasks" data-view="tasks"><svg class="i" aria-hidden="true"><use href="#i-tasks"/></svg><span>Tasks</span><span class="nav-badge" id="nav-badge" hidden><span id="nav-badge-n"></span><span class="sr-only"> due</span></span></a>
+      <a class="nav-item" href="#money" data-view="money"><svg class="i" aria-hidden="true"><use href="#i-money"/></svg><span>Money</span></a>
+      <div class="nav-foot">
+        <div class="conn" id="conn"><span class="conn-dot"></span><span id="conn-text">Connected</span></div>
+        <a class="nav-item subtle" href="#settings" data-view="settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></a>
+      </div>
+    </nav>
+    <button type="button" class="nav-add" id="nav-add" aria-label="Add a task or habit"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+
+    <main class="main" id="main">
+      <div class="offline" id="offline" hidden>
+        <svg class="i" aria-hidden="true"><use href="#i-wifi-off"/></svg>
+        <span>Can't reach the laptop. Is it on and on the same Wi-Fi?</span>
+      </div>
+
+      <!-- TODAY -->
+      <section id="view-today" class="view" aria-labelledby="greeting" hidden>
+        <!-- 4.4b: a frosted banner with the logo; it lights up when every habit is done. -->
+        <header class="hero glass" id="hero">
+          <div class="hero-text">
+            <p class="hero-date" id="today-date"></p>
+            <h1 id="greeting">Today</h1>
+            <p class="hero-sub"><span id="hero-sub"></span><span class="desktop-only" id="hero-more"></span></p>
+          </div>
+          <span class="hero-logo"><img class="logo" src="/static/icons/logo-tile-96.png" alt="" width="96" height="96"></span>
+          <a href="#settings" class="icon-btn icon-glass mobile-only hero-settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></a>
+        </header>
+
+        <div class="today-grid">
+          <!-- Phone order: spending, tasks, habits. On wide screens habits sit on the left. -->
+          <div class="today-side">
+            <section class="card spend-card" aria-labelledby="h-spent">
+              <div class="spend-top">
+                <img class="pic" src="/static/pictures/credit_card.png" alt="" width="48" height="48">
+                <div class="grow">
+                  <h2 class="spend-label" id="h-spent">Spent today</h2>
+                  <p class="spend-big" id="spent-today">–</p>
+                </div>
+                <button type="button" class="btn primary small" id="add-expense"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Expense</button>
+              </div>
+              <p class="spend-month"><a href="#money" id="spent-month"></a></p>
+              <div class="budget-bar" id="spend-budget" hidden><div class="fill" id="spend-budget-fill"></div></div>
+              <p class="budget-word" id="spend-budget-word" hidden></p>
+              <ul class="budget-alerts desktop-only" id="budget-alerts" aria-label="Budgets near or over the limit"></ul>
+              <ul class="entries desktop-only" id="today-entries"></ul>
+            </section>
+            <section class="block" aria-labelledby="h-tasks">
+              <div class="block-head">
+                <h2 id="h-tasks">To do today</h2>
+                <a href="#tasks" class="link-btn">All tasks</a>
+              </div>
+              <form id="quick-task" class="quick-add">
+                <svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>
+                <input id="quick-task-title" placeholder="Add a task for today" maxlength="200" aria-label="New task for today" autocomplete="off">
+                <button type="submit" class="btn primary small">Add</button>
+              </form>
+              <div id="today-tasks" class="task-groups"></div>
+              <div id="tasks-empty" class="empty" hidden></div>
+            </section>
+          </div>
+          <div class="today-main">
+            <section class="block" aria-labelledby="h-habits">
+              <div class="block-head">
+                <h2 id="h-habits">Habits</h2>
+                <span class="pill" id="habit-count"></span>
+                <a href="#habits/new" class="link-btn">New habit</a>
+              </div>
+              <ul id="today-habits" class="habit-grid"></ul>
+              <div id="today-empty" class="empty" hidden></div>
+              <details id="rest-wrap" class="more" hidden>
+                <summary><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg><span id="rest-label">Not scheduled today</span></summary>
+                <ul id="today-rest" class="habit-grid"></ul>
+              </details>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- HABITS -->
+      <section id="view-habits" class="view" aria-labelledby="h-habits-page" hidden>
+        <header class="page-head">
+          <span class="page-logo mobile-only"><img class="logo" src="/static/icons/logo-tile-96.png" alt="" width="96" height="96"></span>
+          <div class="grow">
+            <h1 id="h-habits-page">Habits</h1>
+            <p class="page-sub" id="habits-sub" hidden></p>
+          </div>
+          <a href="#habits/new" class="btn primary desktop-only"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>New habit</span></a>
+          <a href="#settings" class="icon-btn icon-glass mobile-only head-settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></a>
+        </header>
+        <div class="split">
+          <div class="list-col">
+            <ul id="habit-list" class="habit-grid"></ul>
+            <div id="habits-empty" class="empty" hidden></div>
+            <details id="archived-wrap" class="more" hidden>
+              <summary><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg><span id="archived-label">Archived</span></summary>
+              <ul id="habit-archived" class="rows card"></ul>
+            </details>
+          </div>
+
+          <section id="habit-detail" class="detail card" aria-labelledby="detail-title">
+            <div id="detail-empty" class="detail-empty">
+              <svg class="i big" aria-hidden="true"><use href="#i-habits"/></svg>
+              <p class="muted">Select a habit to see its history.</p>
+            </div>
+            <div id="detail-body" hidden>
+              <div class="detail-head">
+                <a href="#habits" class="icon-btn back" aria-label="Back to habits"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></a>
+                <div>
+                  <p class="eyebrow" id="detail-eyebrow"></p>
+                  <h2 id="detail-title" tabindex="-1"></h2>
+                </div>
+              </div>
+
+              <div id="detail-stats" class="stats"></div>
+
+              <div id="heatmap-wrap" class="heatmap-wrap">
+                <div class="sub-head"><h3>Last 12 weeks</h3><span class="muted small">Tap a day to change it</span></div>
+                <div class="heatmap-scroll">
+                  <div class="heatmap-labels" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div>
+                  <div id="heatmap" class="heatmap"></div>
+                </div>
+                <div class="legend" aria-hidden="true">
+                  <span class="cell"></span> Missed <span class="cell l1"></span> Partly <span class="cell l2"></span> Done <span class="cell off"></span> Rest day
+                </div>
+              </div>
+
+              <form id="habit-form" class="form">
+                <h3 id="form-title">Settings</h3>
+                <label class="field">
+                  <span class="label">Name</span>
+                  <input id="f-name" maxlength="60" required placeholder="e.g. Meditate" autocomplete="off">
+                </label>
+                <div class="field">
+                  <span class="label" id="l-pic">Picture</span>
+                  <div class="pic-row" id="f-pics" role="radiogroup" aria-labelledby="l-pic"></div>
+                </div>
+                <div class="field">
+                  <span class="label" id="l-color">Colour <small class="muted" id="look-hint">Chosen from the name unless you pick one</small></span>
+                  <div class="swatches" id="f-colors" role="radiogroup" aria-labelledby="l-color"></div>
+                </div>
+                <div class="field">
+                  <span class="label" id="l-kind">Type</span>
+                  <div class="segmented" role="radiogroup" aria-labelledby="l-kind">
+                    <label><input type="radio" name="kind" value="check" checked><span>Done / not done</span></label>
+                    <label><input type="radio" name="kind" value="count"><span>Count</span></label>
+                  </div>
+                </div>
+                <label class="field" id="target-field" hidden>
+                  <span class="label">Daily target</span>
+                  <input id="f-target" type="number" min="1" max="1000" value="8" inputmode="numeric">
+                </label>
+                <div class="field">
+                  <span class="label" id="l-days">Days</span>
+                  <div class="chips" id="f-days" role="group" aria-labelledby="l-days"></div>
+                  <div class="presets">
+                    <button type="button" class="link-btn" data-preset="all">Every day</button>
+                    <button type="button" class="link-btn" data-preset="weekdays">Weekdays</button>
+                    <button type="button" class="link-btn" data-preset="weekends">Weekends</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <span class="label" id="l-remind">Reminder</span>
+                  <div class="remind-row">
+                    <label class="switch">
+                      <input type="checkbox" id="f-remind-on" aria-labelledby="l-remind" aria-describedby="remind-help">
+                      <span class="switch-ui" aria-hidden="true"></span>
+                    </label>
+                    <input id="f-remind" type="time" value="20:00" aria-label="Reminder time" disabled>
+                  </div>
+                  <p class="muted small" id="remind-help">Your iPhone reminds you at this time on the habit's days, unless it's already done. It comes from the widget script, so it works even while the laptop sleeps.</p>
+                </div>
+                <div class="field" id="order-field">
+                  <span class="label" id="l-order">Order</span>
+                  <div class="order-row" role="group" aria-labelledby="l-order">
+                    <button type="button" class="btn small" id="f-up"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Move up</button>
+                    <button type="button" class="btn small" id="f-down"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Move down</button>
+                  </div>
+                  <p class="muted small">Today, Habits and the widget show habits in this order.</p>
+                </div>
+                <details class="field advanced" id="url-field">
+                  <summary>Advanced</summary>
+                  <span class="label">Shortcut URL (POST to log, DELETE to undo)</span>
+                  <div class="copy-row">
+                    <code id="f-url"></code>
+                    <button type="button" class="icon-btn" id="copy-url" aria-label="Copy URL"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button>
+                  </div>
+                </details>
+                <p id="form-error" class="form-error" hidden></p>
+                <div class="form-actions">
+                  <button type="submit" class="btn primary" id="f-save">Save changes</button>
+                  <button type="button" class="btn ghost danger-text" id="f-archive"><svg class="i" aria-hidden="true"><use href="#i-archive"/></svg><span>Archive</span></button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section id="view-tasks" class="view" aria-labelledby="h-tasks-page" hidden>
+        <header class="page-head">
+          <span class="page-logo mobile-only"><img class="logo" src="/static/icons/logo-tile-96.png" alt="" width="96" height="96"></span>
+          <div class="grow">
+            <h1 id="h-tasks-page">Tasks</h1>
+            <p class="page-sub" id="tasks-sub"></p>
+          </div>
+          <div class="segmented compact" role="radiogroup" aria-label="Show">
+            <label><input type="radio" name="tfilter" value="open" checked><span>Open <em id="count-open"></em></span></label>
+            <label><input type="radio" name="tfilter" value="done"><span>Done</span></label>
+          </div>
+          <a href="#settings" class="icon-btn icon-glass mobile-only head-settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></a>
+        </header>
+        <div class="tasks-layout">
+          <form id="task-form" class="card add-task">
+            <input id="task-title" placeholder="What needs doing?" maxlength="200" required aria-label="Task title" autocomplete="off">
+            <div class="add-task-row">
+              <label class="date-pill">
+                <svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>
+                <input id="task-due" type="date" aria-label="Due date">
+              </label>
+              <label class="date-pill time-pill">
+                <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
+                <input id="task-time" type="time" aria-label="Time (optional)">
+              </label>
+              <button type="button" class="chip-btn" data-due="today">Today</button>
+              <button type="button" class="chip-btn" data-due="tomorrow">Tomorrow</button>
+              <span class="grow"></span>
+              <button type="submit" class="btn primary">Add task</button>
+            </div>
+            <textarea id="task-notes" placeholder="Notes (optional)" maxlength="2000" rows="2" aria-label="Notes"></textarea>
+          </form>
+          <div id="task-groups" class="task-groups"></div>
+          <div id="tasks-page-empty" class="empty" hidden></div>
+        </div>
+      </section>
+      <!-- MONEY -->
+      <section id="view-money" class="view" aria-labelledby="h-money-page" hidden>
+        <header class="page-head money-head">
+          <span class="page-logo mobile-only"><img class="logo" src="/static/icons/logo-tile-96.png" alt="" width="96" height="96"></span>
+          <div class="grow">
+            <p class="eyebrow" id="money-period">This month</p>
+            <h1 id="h-money-page">Money</h1>
+          </div>
+          <a href="#settings" class="icon-btn icon-glass mobile-only head-settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></a>
+          <div class="period-bar">
+            <div class="segmented periods" role="radiogroup" aria-label="Show totals for">
+              <label><input type="radio" name="m-period" value="day"><span>Day</span></label>
+              <label><input type="radio" name="m-period" value="week"><span>Week</span></label>
+              <label><input type="radio" name="m-period" value="month" checked><span>Month</span></label>
+            </div>
+            <div class="month-step" role="group" aria-label="Period">
+              <button type="button" class="icon-btn icon-glass" id="m-prev" aria-label="Previous"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+              <span class="month-label" id="m-month" aria-live="polite"></span>
+              <button type="button" class="icon-btn icon-glass" id="m-next" aria-label="Next"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            </div>
+          </div>
+        </header>
+        <div class="money-body">
+          <div class="money-main">
+            <div class="money-stats o-1">
+              <div class="mstat card"><img class="pic" src="/static/pictures/briefcase.png" alt="" width="44" height="44"><div><span>Income</span><strong id="m-income">–</strong></div></div>
+              <div class="mstat card"><img class="pic" src="/static/pictures/credit_card.png" alt="" width="44" height="44"><div><span>Spent</span><strong id="m-spent">–</strong><small id="m-prev-spent"></small></div></div>
+              <div class="mstat card"><img class="pic" src="/static/pictures/coin.png" alt="" width="44" height="44"><div><span>Left</span><strong id="m-left">–</strong></div></div>
+            </div>
+            <section class="accounts o-2" aria-labelledby="h-accounts">
+              <div class="block-head"><h2 id="h-accounts">Accounts</h2><span class="acct-hint">Balance now · tap to filter</span></div>
+              <div class="acct-row" id="m-accounts"></div>
+            </section>
+            <div class="card money-list o-5">
+              <div class="money-tools">
+                <label class="search">
+                  <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+                  <input id="m-q" type="search" placeholder="Search entries" aria-label="Search entries" autocomplete="off" enterkeyhint="search">
+                </label>
+                <select id="m-cat" class="pill-select" aria-label="Category"></select>
+                <select id="m-method" class="pill-select" aria-label="Account"></select>
+              </div>
+              <p class="muted small search-note" id="m-note" hidden>Searching all months.</p>
+              <div id="m-entries"></div>
+              <div id="m-empty" class="empty-in" hidden></div>
+              <button type="button" class="btn block" id="m-more" hidden>Show more</button>
+            </div>
+          </div>
+          <div class="money-side">
+            <section class="card chart-card o-3" aria-labelledby="h-by-cat">
+              <div class="card-head"><h2 id="h-by-cat">Spending by category</h2><span class="card-total" id="m-cat-total"></span></div>
+              <ol class="cat-bars" id="m-cat-bars"></ol>
+              <p class="muted small" id="m-cat-empty" hidden>No spending in this period.</p>
+            </section>
+            <section class="card chart-card o-4" aria-labelledby="h-budgets">
+              <div class="card-head"><h2 id="h-budgets">Budgets</h2><button type="button" class="btn small" id="m-budget-edit">Set budgets</button></div>
+              <ul class="budget-list" id="m-budgets"></ul>
+              <p class="muted small" id="m-budget-empty" hidden>No budgets yet. Set a monthly limit for any spending category, and the bar warns you at 90%.</p>
+            </section>
+            <section class="card chart-card o-6" aria-labelledby="h-trend">
+              <div class="card-head"><h2 id="h-trend">Spending, last 12 months</h2></div>
+              <p class="trend-read" id="m-trend-read" aria-live="polite"></p>
+              <div class="trend" id="m-trend" role="group" aria-label="Spending by month"></div>
+              <details class="table-view">
+                <summary>Show as a table</summary>
+                <table><thead><tr><th scope="col">Month</th><th scope="col">Spent</th><th scope="col">Income</th></tr></thead><tbody id="m-trend-table"></tbody></table>
+              </details>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view" aria-labelledby="h-settings-page" hidden>
+        <header class="page-head">
+          <span class="page-logo mobile-only"><img class="logo" src="/static/icons/logo-tile-96.png" alt="" width="96" height="96"></span>
+          <div class="grow">
+            <p class="eyebrow">Life Manager</p>
+            <h1 id="h-settings-page">Settings</h1>
+          </div>
+        </header>
+        <div class="settings">
+          <section class="card set-card" aria-labelledby="h-currency">
+            <h2 id="h-currency">Currency</h2>
+            <label class="field">
+              <span class="label">Currency for all amounts</span>
+              <select id="s-currency"></select>
+            </label>
+            <p class="muted small">One currency at a time. Changing it changes the symbol only: amounts are not converted.</p>
+          </section>
+          <section class="card set-card" aria-labelledby="h-methods">
+            <h2 id="h-methods">Accounts</h2>
+            <p class="muted small">Type the balance your bank or wallet shows now. Entries move it from there. A credit card that is owed money has a minus balance, like -2,000.</p>
+            <ul class="set-list" id="s-methods"></ul>
+            <form class="set-add" data-add="method"><input maxlength="60" placeholder="New account" aria-label="New account" required autocomplete="off"><input class="bal-input" inputmode="decimal" maxlength="20" placeholder="Balance" aria-label="Balance of the new account" autocomplete="off"><button class="btn small" type="submit">Add</button></form>
+          </section>
+          <section class="card set-card" aria-labelledby="h-cats">
+            <h2 id="h-cats">Spending categories</h2>
+            <ul class="set-list" id="s-cats-expense"></ul>
+            <form class="set-add" data-add="expense"><input maxlength="60" placeholder="New spending category" aria-label="New spending category" required autocomplete="off"><button class="btn small" type="submit">Add</button></form>
+            <h2 id="h-cats-income">Income categories</h2>
+            <ul class="set-list" id="s-cats-income"></ul>
+            <form class="set-add" data-add="income"><input maxlength="60" placeholder="New income category" aria-label="New income category" required autocomplete="off"><button class="btn small" type="submit">Add</button></form>
+          </section>
+          <section class="card set-card" aria-labelledby="h-reminders">
+            <h2 id="h-reminders">Apple Reminders</h2>
+            <p class="muted small">Your tasks are the reminders in Apple Reminders, both ways. The iPhone widget keeps them the same when it refreshes, when you tap ↻ on it, and when the Reminders app closes (README: "Tasks and Apple Reminders").</p>
+            <p class="sync-state" id="s-sync" aria-live="polite"></p>
+          </section>
+          <section class="card set-card" aria-labelledby="h-ideas">
+            <h2 id="h-ideas">Future updates</h2>
+            <p class="muted small">Note anything you'd like changed or added in the next version.</p>
+            <form class="idea-form" id="idea-form">
+              <input id="idea-text" maxlength="500" placeholder="What could be better?" aria-label="New idea" autocomplete="off" enterkeyhint="done">
+              <button type="submit" class="btn primary small">Add</button>
+            </form>
+            <ul class="idea-list" id="idea-list"></ul>
+            <p class="muted small" id="idea-empty" hidden>Nothing noted yet.</p>
+          </section>
+          <section class="card set-card" aria-labelledby="h-export">
+            <h2 id="h-export">Export entries</h2>
+            <p class="muted small">A CSV file for a spreadsheet, with every entry between the two dates.</p>
+            <div class="export-row">
+              <label class="field"><span class="label">From</span><input type="date" id="x-start"></label>
+              <label class="field"><span class="label">To</span><input type="date" id="x-end"></label>
+            </div>
+            <button type="button" class="btn" id="x-go"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download CSV</button>
+          </section>
+          <section class="card set-card" aria-labelledby="h-account">
+            <h2 id="h-account">This device</h2>
+            <div class="conn" id="conn-s"><span class="conn-dot"></span><span>Signed in on this device</span></div>
+            <button type="button" class="btn danger-text" id="logout"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg><span>Sign out</span></button>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add sheet: opened by the gold + button -->
+  <dialog id="add-sheet" class="sheet" aria-labelledby="add-sheet-title">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="add-sheet-title">New task</h2>
+      <button type="button" class="icon-btn icon-glass" id="add-close" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form id="add-form" class="sheet-form">
+      <input id="add-title" placeholder="What needs doing?" maxlength="200" required aria-label="Task title" autocomplete="off" enterkeyhint="done">
+      <div class="segmented" role="radiogroup" aria-label="When">
+        <label><input type="radio" name="add-when" value="today" checked><span>Today</span></label>
+        <label><input type="radio" name="add-when" value="tomorrow"><span>Tomorrow</span></label>
+        <label><input type="radio" name="add-when" value="none"><span>Anytime</span></label>
+        <label><input type="radio" name="add-when" value="date"><span>Date</span></label>
+      </div>
+      <label class="date-pill" id="add-date-row" hidden>
+        <svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>
+        <input id="add-date" type="date" aria-label="Due date">
+      </label>
+      <label class="date-pill" id="add-time-row">
+        <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
+        <input id="add-time" type="time" aria-label="Time (optional)">
+        <span class="muted small">Time, optional</span>
+      </label>
+      <textarea id="add-notes" placeholder="Notes (optional)" maxlength="2000" rows="2" aria-label="Notes"></textarea>
+      <p id="add-error" class="form-error" hidden></p>
+      <button type="submit" class="btn primary block">Add task</button>
+    </form>
+    <button type="button" class="sheet-alt" id="add-money">
+      <span class="row-icon"><img class="pic" src="/static/pictures/credit_card.png" alt="" width="40" height="40"></span>
+      <span class="grow">New expense<small>Or income, or a transfer</small></span>
+      <svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>
+    </button>
+    <a href="#habits/new" class="sheet-alt" id="add-habit">
+      <span class="row-icon"><svg class="i" aria-hidden="true"><use href="#i-habits"/></svg></span>
+      <span class="grow">New habit<small>Something to repeat on set days</small></span>
+      <svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>
+    </a>
+  </dialog>
+
+  <!-- Money entry: add or edit (4.1k) -->
+  <dialog id="entry-sheet" class="sheet entry-sheet" aria-labelledby="entry-title">
+    <form id="entry-form" class="entry-form" novalidate>
+      <div class="entry-head">
+        <button type="button" class="btn small" id="entry-cancel">Cancel</button>
+        <h2 id="entry-title">New entry</h2>
+        <button type="button" class="btn small ghost danger-text" id="entry-delete" hidden>Delete</button>
+      </div>
+      <div class="segmented kinds" role="radiogroup" aria-label="Kind of entry">
+        <label><input type="radio" name="e-kind" value="expense" checked><span>Expense</span></label>
+        <label><input type="radio" name="e-kind" value="income"><span>Income</span></label>
+        <label><input type="radio" name="e-kind" value="transfer"><span>Transfer</span></label>
+      </div>
+      <div class="amount-row">
+        <span class="amount-sym" id="e-sym" aria-hidden="true">₹</span>
+        <input id="e-amount" class="amount-input" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount" maxlength="16">
+      </div>
+      <label class="refund-row" id="e-refund-row">
+        <input type="checkbox" id="e-refund" aria-describedby="e-refund-help">
+        <span>Refund<span class="sr-only" id="e-refund-help">: money back for something you bought</span></span>
+      </label>
+      <div class="cat-grid" id="e-cats" role="radiogroup" aria-label="Category"></div>
+      <div class="method-block">
+        <p class="label" id="e-from-label">Paid from</p>
+        <div class="chip-row" id="e-methods" role="radiogroup" aria-labelledby="e-from-label"></div>
+        <p class="label" id="e-to-label" hidden>To</p>
+        <div class="chip-row" id="e-to" role="radiogroup" aria-labelledby="e-to-label" hidden></div>
+      </div>
+      <div class="chip-row" role="group" aria-label="Date">
+        <button type="button" class="chip-btn" data-eday="today">Today</button>
+        <button type="button" class="chip-btn" data-eday="yesterday">Yesterday</button>
+        <input type="date" id="e-day" class="date-input" aria-label="Date">
+      </div>
+      <div class="desc-row">
+        <input id="e-desc" maxlength="120" placeholder="What was it? (optional)" aria-label="Description" autocomplete="off">
+        <button type="button" class="btn small" id="e-note-btn" aria-expanded="false" aria-controls="e-note">Note</button>
+      </div>
+      <textarea id="e-note" maxlength="2000" rows="2" placeholder="Add a note (optional)" aria-label="Note" hidden></textarea>
+      <p class="form-error" id="e-error" role="alert" hidden></p>
+      <div class="keypad" id="e-keypad" aria-label="Number pad"></div>
+      <div class="entry-actions">
+        <button type="button" class="btn" id="entry-again">Save, add another</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Monthly budgets (4.2c) -->
+  <dialog id="budget-sheet" class="sheet" aria-labelledby="budget-title">
+    <form id="budget-form" novalidate>
+      <div class="entry-head">
+        <button type="button" class="btn small" id="budget-cancel">Cancel</button>
+        <h2 id="budget-title">Budgets</h2>
+        <span></span>
+      </div>
+      <p class="muted small" id="budget-help"></p>
+      <ul class="set-list budget-edit" id="budget-rows"></ul>
+      <p class="form-error" id="budget-error" role="alert" hidden></p>
+      <button type="submit" class="btn primary block">Save budgets</button>
+    </form>
+  </dialog>
+
+  <!-- Picture chooser for categories (Settings) -->
+  <dialog id="pic-sheet" class="sheet" aria-labelledby="pic-title">
+    <div class="sheet-head"><h2 id="pic-title">Choose a picture</h2>
+      <button type="button" class="icon-btn icon-glass" id="pic-close" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="pic-grid" id="pic-grid"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

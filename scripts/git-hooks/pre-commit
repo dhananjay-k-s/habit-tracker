@@ -1,0 +1,32 @@
+#!/bin/sh
+# Refuses a commit when a staged file holds the token or a personal detail from .env.
+# Turn it on once per copy of the project:  git config core.hooksPath scripts/git-hooks
+#   LM_TOKEN          the token (never printed)
+#   LM_PRIVATE_WORDS  comma-separated words, any case: the laptop's name, Wi-Fi name,
+#                     address, folder... (printed, so you can find them)
+[ -f .env ] || exit 0
+value() { sed -n "s/^$1=//p" .env | tr -d '\r' | head -n 1; }
+failed=0
+
+TOK=$(value LM_TOKEN | tr -d ' ')
+if [ -n "$TOK" ] && git grep -qF --cached -- "$TOK"; then
+  echo "Commit refused: the token from .env is in these staged files:" >&2
+  git grep -lF --cached -- "$TOK" >&2
+  failed=1
+fi
+
+WORDS=$(value LM_PRIVATE_WORDS)
+if [ -n "$WORDS" ]; then
+  OLDIFS=$IFS; IFS=','
+  for w in $WORDS; do
+    w=$(printf '%s' "$w" | sed 's/^ *//; s/ *$//')
+    [ -n "$w" ] || continue
+    if git grep -qiF --cached -- "$w"; then
+      echo "Commit refused: \"$w\" (LM_PRIVATE_WORDS in .env) is in:" >&2
+      git grep -liF --cached -- "$w" >&2
+      failed=1
+    fi
+  done
+  IFS=$OLDIFS
+fi
+exit $failed
