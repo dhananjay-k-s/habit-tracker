@@ -48,6 +48,7 @@ Status key: ✅ done · 🔶 built, waiting for the owner's phone check · ⏳ t
 ### Running it, safety and data
 - ✅ Runs on the laptop over HTTPS (mkcert certificate). Plain `http://` redirects to `https://` (D2, D14)
 - ✅ Starts hidden at Windows sign-in, and starts again by itself after a crash (2.5)
+- ✅ `server.cmd`: double-click (or `.\server status|start|stop|restart|log`) to see whether the server runs and to control it; the server reopens its port if Windows closes it (D31, `docs/SERVER.md`)
 - ✅ One token protects all data. It can be changed with `scripts\rotate-token.ps1` and moved to the phone as a QR code (D18)
 - ✅ Firewall: home Wi-Fi only (Private network), Public networks blocked (D17)
 - ✅ Daily backups, keeping the last 14, and a restore script that first saves the current data (D11)

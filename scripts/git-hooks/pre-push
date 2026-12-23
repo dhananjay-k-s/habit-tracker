@@ -1,0 +1,53 @@
+#!/bin/sh
+# Refuses a push that would publish anything personal. For every commit being pushed:
+#   - the author and committer email must be a GitHub no-reply address (...@users.noreply.github.com),
+#     so a commit made with your own email can't go out;
+#   - no file in it, and not its message, may hold the token (LM_TOKEN) or any of
+#     LM_PRIVATE_WORDS from .env.
+# Turned on with the commit check:  git config core.hooksPath scripts/git-hooks
+# Publishing is from the "public" branch only (see the README, "Your data and secrets").
+remote="$1"
+[ -f .env ] || { echo "Push refused: no .env, so the private words can't be checked." >&2; exit 1; }
+value() { sed -n "s/^$1=//p" .env | tr -d '\r' | head -n 1; }
+TOK=$(value LM_TOKEN | tr -d ' ')
+WORDS=$(value LM_PRIVATE_WORDS)
+zero=0000000000000000000000000000000000000000
+failed=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue   # deleting a branch publishes nothing
+  if [ "$remote_sha" = "$zero" ]; then
+    commits=$(git rev-list "$local_sha" --not --remotes="$remote")
+  else
+    commits=$(git rev-list "$remote_sha..$local_sha")
+  fi
+  for c in $commits; do
+    short=$(git rev-parse --short "$c")
+    for who in "%ae" "%ce"; do
+      email=$(git log -1 --format="$who" "$c")
+      case "$email" in
+        *@users.noreply.github.com) ;;
+        *) echo "Push refused: commit $short is signed with a personal email, not a GitHub no-reply address." >&2; failed=1 ;;
+      esac
+    done
+    msg=$(git log -1 --format=%B "$c")
+    if [ -n "$TOK" ]; then
+      if git grep -qF -- "$TOK" "$c" || printf '%s' "$msg" | grep -qF -- "$TOK"; then
+        echo "Push refused: commit $short holds the token from .env." >&2; failed=1
+      fi
+    fi
+    if [ -n "$WORDS" ]; then
+      OLDIFS=$IFS; IFS=','
+      for w in $WORDS; do
+        w=$(printf '%s' "$w" | sed 's/^ *//; s/ *$//')
+        [ -n "$w" ] || continue
+        if git grep -qiF -- "$w" "$c" || printf '%s' "$msg" | grep -qiF -- "$w"; then
+          echo "Push refused: commit $short holds \"$w\" (LM_PRIVATE_WORDS in .env)." >&2; failed=1
+        fi
+      done
+      IFS=$OLDIFS
+    fi
+  done
+done
+[ $failed -eq 0 ] || echo "Nothing was pushed." >&2
+exit $failed

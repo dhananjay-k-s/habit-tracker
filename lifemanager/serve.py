@@ -26,6 +26,8 @@ PUBLIC_PORT = int(os.environ.get("LM_PORT", "8443"))
 INTERNAL_PORT = int(os.environ.get("LM_INTERNAL_PORT", "8445"))
 CERT = os.environ.get("LM_CERT", "certs/server.pem")
 KEY = os.environ.get("LM_KEY", "certs/server-key.pem")
+GUARD_SECONDS = float(os.environ.get("LM_GUARD_SECONDS", "5"))
+REOPEN_TRIES = 6
 TLS_HANDSHAKE = 0x16
 MAX_HEAD = 8192
 
@@ -129,6 +131,41 @@ def quiet_resets(loop: asyncio.AbstractEventLoop, context: dict) -> None:
     loop.default_exception_handler(context)
 
 
+def listening(front) -> bool:
+    """True while every public socket is still open."""
+    socks = front.sockets
+    return bool(socks) and all(s.fileno() != -1 for s in socks)
+
+
+async def keep_listening(start, front, interval: float = GUARD_SECONDS, tries: int = REOPEN_TRIES):
+    """Reopen the public port if it closes while the process keeps running.
+
+    On Windows, a phone that drops a connection mid-accept can make the accept fail with
+    WinError 64 ("The specified network name is no longer available"). asyncio's Windows
+    loop then logs "Accept failed on a socket" and closes the listening socket for good: the
+    process stays alive, so nothing restarted it, and the server stopped answering (2026-12-23).
+    If the port can't be opened again, raise, so the process exits and run-server.ps1's
+    keep-alive loop starts a fresh one.
+    """
+    while True:
+        await asyncio.sleep(interval)
+        if listening(front):
+            continue
+        log.error("The public port %s stopped listening (a network error closed it). Opening it again.", PUBLIC_PORT)
+        front.close()
+        for attempt in range(1, tries + 1):
+            try:
+                front = await start()
+            except OSError as e:
+                log.error("Couldn't open the public port again (try %s of %s): %s", attempt, tries, e)
+                await asyncio.sleep(interval)
+            else:
+                log.warning("The public port %s is listening again.", PUBLIC_PORT)
+                break
+        else:
+            raise RuntimeError(f"The public port {PUBLIC_PORT} could not be opened again; exiting so it restarts.")
+
+
 async def main() -> None:
     asyncio.get_running_loop().set_exception_handler(quiet_resets)
     config = uvicorn.Config(
@@ -136,10 +173,13 @@ async def main() -> None:
         ssl_certfile=CERT, ssl_keyfile=KEY, log_level="debug", log_config=None,
     )
     server = uvicorn.Server(config)
-    front = await asyncio.start_server(handle, PUBLIC_HOST, PUBLIC_PORT)
+
+    def start():
+        return asyncio.start_server(handle, PUBLIC_HOST, PUBLIC_PORT)
+
+    front = await start()
     log.warning("Life Manager on https://%s:%s (plain http:// redirects to https://)", PUBLIC_HOST, PUBLIC_PORT)
-    async with front:
-        await asyncio.gather(server.serve(), front.serve_forever())
+    await asyncio.gather(server.serve(), keep_listening(start, front))
 
 
 def setup_logging() -> dict:

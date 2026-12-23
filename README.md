@@ -179,12 +179,17 @@ version: add, tick when done, edit with the pencil, delete with Undo.
 
 ## Running it
 
+To see whether the server is running, or to start, stop or restart it, **double-click
+`server.cmd`** in the project folder, or type `.\server status` (or `start`, `stop`, `restart`,
+`log`) there. `docs/SERVER.md` explains what it shows and what to do.
+
 | Script (in `scripts\`) | What it does |
 | --- | --- |
 | `setup-https.ps1` | One time: the certificate, the iPhone's copy of the root certificate, and a token in `.env` |
 | `setup-firewall.ps1` | One time: the firewall rule for port 8443 on Private networks |
 | `install-autostart.ps1` | One time: start the server when you sign in (`-Remove` takes it away) |
 | `run-server.ps1` | Runs the server in this window (autostart uses it with `-KeepAlive`) |
+| `server.ps1` | What `server.cmd` runs: status, start, stop, restart and the log (`docs/SERVER.md`) |
 | `restart-server.ps1` | Restarts the server, for example after an update (`-StopOnly` stops it) |
 | `backup-now.ps1` | Makes a backup now (one is made every day by itself) |
 | `restore-backup.ps1` | Puts a backup back, keeping the current data as a `pre-restore` copy |
@@ -230,13 +235,16 @@ Personal details never go into the repository:
 - **The commit check** (`scripts/git-hooks/pre-commit`, turned on with
   `git config core.hooksPath scripts/git-hooks`) refuses a commit that contains the token or any
   of `LM_PRIVATE_WORDS`. `tests/test_private_words.py` checks every tracked file the same way.
+- **The push check** (`scripts/git-hooks/pre-push`, turned on by the same command) refuses a push
+  if any commit in it carries a personal email instead of a GitHub no-reply address, or holds the
+  token or any of `LM_PRIVATE_WORDS` in its files or message.
 
 ## Troubleshooting
 
 | Symptom | Likely cause |
 | --- | --- |
 | Certificate warning on the iPhone | The mkcert profile isn't installed, or full trust is off (Settings > General > About > Certificate Trust Settings) |
-| Page doesn't load | The laptop is asleep or on another Wi-Fi, the server isn't running (`scripts\restart-server.ps1`), or the Wi-Fi is marked Public (run `scripts\setup-firewall.ps1`) |
+| Page doesn't load | The laptop is asleep or on another Wi-Fi, the server isn't running (`.\server status` says, and `.\server restart` fixes it), or the Wi-Fi is marked Public (run `scripts\setup-firewall.ps1`) |
 | 401, or "Check the token" | That device has an old token: see "Changing the token" |
 | 503, or "Server has no token" | `.env` has no `LM_TOKEN` |
 | 404 on `/log/...` | Wrong slug, or the habit is archived |
@@ -259,6 +267,7 @@ Personal details never go into the repository:
 
 | Document | What's in it |
 | --- | --- |
+| `docs/SERVER.md` | Starting, stopping and checking the server |
 | `docs/ARCHITECTURE.md` | Code layout, data model, API, sync, security |
 | `docs/FEATURES.md` | What the app does, and ideas for later |
 | `docs/PROJECT_REQUIREMENTS.md` | What the first version had to do |

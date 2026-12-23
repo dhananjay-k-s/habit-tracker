@@ -14,9 +14,12 @@ $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*run-server.ps1*' } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force -Confirm:$false -ErrorAction SilentlyContinue }
 if ($task -and $task.State -eq "Running") { Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue }
-$ids = Get-NetTCPConnection -LocalPort 8443 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique
-foreach ($id in $ids) { Stop-Process -Id $id -Force -Confirm:$false -ErrorAction SilentlyContinue }
-for ($i = 0; $i -lt 20 -and (Get-NetTCPConnection -LocalPort 8443 -State Listen -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+# Also the internal port 8445 and any "python -m lifemanager.serve": a stuck server may have lost
+# port 8443 while still holding 8445, and the new one couldn't start beside it.
+$ids = @(Get-NetTCPConnection -LocalPort 8443, 8445 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess)
+$ids += @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -like '*-m lifemanager.serve*' } | Select-Object -ExpandProperty ProcessId)
+foreach ($id in ($ids | Sort-Object -Unique)) { Stop-Process -Id $id -Force -Confirm:$false -ErrorAction SilentlyContinue }
+for ($i = 0; $i -lt 20 -and (Get-NetTCPConnection -LocalPort 8443, 8445 -State Listen -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
 if ($StopOnly) { Write-Host "Server stopped."; exit 0 }
 
 if ($task) {

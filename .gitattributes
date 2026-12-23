@@ -4,3 +4,4 @@
 *.jpg binary
 *.webp binary
 scripts/git-hooks/* text eol=lf
+*.cmd text eol=crlf
